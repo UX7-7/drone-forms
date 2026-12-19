@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>فريق الدرون | نماذج التقارير الرسمية</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cairo & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+  <script>
+    // إعداد ألوان وخطوط Tailwind بما يناسب مظهر النماذج الليلي الأنيق (Google / Tally Forms style)
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            form: {
+              bg: '#0b0e14',
+              card: '#131823',
+              cardHover: '#192030',
+              input: '#0c1018',
+              border: '#252f42',
+            },
+            discord: {
+              blurple: '#5865F2',
+              blurpleHover: '#4752C4',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* تنسيق الخلفية الأساسية وشريط التمرير وانتقالات الكروت */
+    html, body {
+      background-color: #0b0e14;
+      color: #e2e8f0;
+      font-family: 'Cairo', system-ui, sans-serif;
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    /* إضاءة خلفية ناعمة تتغير حسب لون الفريق النشط */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 80% 0%, var(--accent-glow, rgba(14, 165, 233, 0.10)), transparent 42%),
+        radial-gradient(circle at 15% 100%, rgba(88, 101, 242, 0.06), transparent 40%);
+      transition: background 0.35s ease;
+    }
+
+    .app-layer {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* تنسيق حقول الإدخال المشابهة لـ Google Forms */
+    .form-input {
+      background-color: #0c1018;
+      border: 1px solid #252f42;
+      color: #f8fafc;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: var(--accent-hex, #0ea5e9);
+      box-shadow: 0 0 0 3px var(--accent-ring, rgba(14, 165, 233, 0.18));
+    }
+    .form-input.invalid-field {
+      border-color: #f43f5e !important;
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.18) !important;
+    }
+
+    /* ألوان أيقونات التاريخ والوقت في الوضع الليلي */
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85) hue-rotate(180deg);
+      cursor: pointer;
+    }
+
+    /* حركة ظهور ناعمة */
+    .fade-up {
+      animation: fadeUp 0.24s ease-out forwards;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* شريط تقدم تعبئة الفورم */
+    .progress-fill {
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* شريط تمرير هادئ */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0b0e14; }
+    ::-webkit-scrollbar-thumb { background: #252f42; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-discord-blurple selection:text-white">
+
+  <!-- الحاوية الرئيسية للنماذج (تصميم عمود واحد نظيف مثل Google Forms) -->
+  <div class="app-layer min-h-screen flex flex-col">
+    <main id="appRoot" class="flex-1 w-full max-w-2xl mx-auto px-4 py-6 sm:py-10"></main>
+
+    <!-- تذييل بسيط ومحايد -->
+    <footer class="w-full max-w-2xl mx-auto px-4 pb-8 pt-2 text-center text-[11px] text-slate-500">
+      <span>🚁 فريق الدرون • راقب - وثّق - أبلغ</span>
+    </footer>
+  </div>
+
+  <!-- نافذة تأكيد مخصصة (بديلة لـ confirm/alert) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-form-card border border-form-border rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="space-y-1.5">
+        <h3 id="confirmTitle" class="text-base font-extrabold text-white">تأكيد</h3>
+        <p id="confirmDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" id="confirmCancelBtn" class="px-4 py-2 rounded-xl bg-form-input border border-form-border text-slate-300 text-xs font-bold hover:text-white transition-colors">إلغاء</button>
+        <button type="button" id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold transition-colors">متابعة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- حاوية الإشعارات العائمة (Toasts) -->
+  <div id="toastWrap" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none w-[92vw] max-w-md"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // إعدادات روابط Discord Webhook للمالك (اختياري)
+      // -------------------------------------------------------------------------
+      // إذا أردت أن تصل ردود كل فريق تلقائياً إلى قناتك الخاصة في الديسكورد
+      // ضع رابط الـ Webhook لكل فريق هنا قبل رفع الملف على أي استضافة مجانية.
+      // تنبيه أمني: احتفظ بروابط الفورم داخل قنوات الفرق الخاصة في الديسكورد.
+      // =========================================================================
+      const DEFAULT_WEBHOOKS = {
+        drone: '',    // رابط Webhook قناة تقارير فريق الدرون
+        evidence: '', // رابط Webhook قناة فحص الأدلة
+        admin: '',    // رابط Webhook قناة قرارات الإدارة السرية
+      };
+
+      // مفاتيح التخزين المحلي (لحفظ اسم العضو وإعدادات الاختبار والردود المحلية)
+      const STORAGE = {
+        webhooks: 'drone_forms_webhooks_v2',
+        prefs: 'drone_forms_prefs_v2',
+        history: 'drone_forms_history_v2',
+      };
+
+      // قوائم الاختيارات الثابتة
+      const VIOLATION_TYPES = [
+        'RDM', 'VDM', 'FailRP', 'MetaGaming', 'PowerGaming', 'Combat Logging',
+        'NVL (عدم تقدير الحياة)', 'NLR (الحياة الجديدة)', 'Cop Baiting',
+        'Bug Abuse / Exploiting', 'Stream Sniping', 'سب أو إهانة (Toxic)',
+        'مخالفة مرورية / تخريب', 'أخرى (تحديد يدوي)'
+      ];
+
+      const SEVERITIES = [
+        { value: 'بسيطة', color: 0x0ea5e9, hint: 'مخالفة خفيفة' },
+        { value: 'متوسطة', color: 0xf59e0b, hint: 'مخالفة قياسية' },
+        { value: 'جسيمة', color: 0xf97316, hint: 'مخالفة كبيرة' },
+        { value: 'حرجة', color: 0xef4444, hint: 'تستوجب تدخل عاجل' },
+      ];
+
+      const CITY_SPOTS = ['مركز المدينة', 'المستشفى', 'قسم الشرطة', 'المطار', 'البنوك', 'الميناء', 'المنطقة الصناعية'];
+
+      const EVIDENCE_RESULTS = [
+        { value: 'صحيحة وكافية', desc: 'الأدلة واضحة ومطابقة للواقعة' },
+        { value: 'ناقصة / غير واضحة', desc: 'الجودة ضعيفة أو تنقصها تفاصيل' },
+        { value: 'تحتاج رابط بديل', desc: 'الرابط لا يعمل أو محذوف' },
+        { value: 'غير مطابقة / مفبركة', desc: 'الدليل لا يثبت المخالفة أو معدل' },
+      ];
+
+      const EVIDENCE_CHECKS = [
+        { id: 'c_open', label: 'الرابط يفتح ويعمل بدون مشاكل' },
+        { id: 'c_clear', label: 'الجودة واضحة وتُظهر الـ ID والمخالفة' },
+        { id: 'c_time', label: 'التوقيت الزمني مطابق للوصف' },
+        { id: 'c_raw', label: 'الدليل كامل وغير مقصوص أو معدل' },
+      ];
+
+      const ADMIN_STATUSES = ['قيد المراجعة', 'يحتاج دليل إضافي', 'مقبول', 'مرفوض', 'مكتمل'];
+
+      const PENALTIES = [
+        'تحذير شفهي', 'إنذار رسمي', 'سجن إداري', 'بان مؤقت', 'بان نهائي',
+        'سحب ترخيص', 'تبرئة / لا توجد مخالفة', 'أخرى'
+      ];
+
+      // إعدادات المظهر لكل صفحة فورم
+      const THEME_MAP = {
+        hub: { hex: '#f59e0b', glow: 'rgba(245, 158, 11, 0.09)', ring: 'rgba(245, 158, 11, 0.2)' },
+        drone: { hex: '#0ea5e9', glow: 'rgba(14, 165, 233, 0.11)', ring: 'rgba(14, 165, 233, 0.2)' },
+        evidence: { hex: '#10b981', glow: 'rgba(16, 185, 129, 0.11)', ring: 'rgba(16, 185, 129, 0.2)' },
+        admin: { hex: '#8b5cf6', glow: 'rgba(139, 92, 246, 0.12)', ring: 'rgba(139, 92, 246, 0.22)' },
+        setup: { hex: '#f59e0b', glow: 'rgba(245, 158, 11, 0.10)', ring: 'rgba(245, 158, 11, 0.2)' },
+      };
+
+      // حالة التطبيق الحالية (البسيطة والمباشرة)
+      const state = {
+        route: 'hub',       // hub | drone | evidence | admin | setup
+        openedFromHub: false, // لعرض زر الرجوع للمالك فقط أثناء التنقل من القائمة الرئيسية
+        submitted: null,    // يحتوي بيانات آخر رد مرسل لعرض شاشة النجاح
+      };
+
+      const appRoot = document.getElementById('appRoot');
+
+      // =========================================================================
+      // دوال مساعدة عامة (الأمان، التاريخ، التخزين، النسخ، الإشعارات)
+      // =========================================================================
+      const esc = (v) => String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+      const todayStr = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
+
+      const nowTimeStr = () => {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      };
+
+      const generateReportId = () => {
+        const d = new Date();
+        const datePart = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let rand = '';
+        for (let i = 0; i < 4; i++) rand += chars[Math.floor(Math.random() * chars.length)];
+        return `DRN-${datePart}-${rand}`;
+      };
+
+      const baseUrl = () => window.location.href.split('#')[0];
+      const teamUrl = (route) => `${baseUrl()}#${route}`;
+
+      function safeReadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeWriteJson(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      }
+
+      function getPrefs() {
+        return safeReadJson(STORAGE.prefs, { droneMember: '', patrol: '', evReviewer: '', adminReviewer: '' });
+      }
+
+      function savePref(k, v) {
+        const p = getPrefs();
+        p[k] = v;
+        safeWriteJson(STORAGE.prefs, p);
+      }
+
+      function getWebhooks() {
+        const saved = safeReadJson(STORAGE.webhooks, {});
+        return {
+          drone: (saved.drone || DEFAULT_WEBHOOKS.drone || '').trim(),
+          evidence: (saved.evidence || DEFAULT_WEBHOOKS.evidence || '').trim(),
+          admin: (saved.admin || DEFAULT_WEBHOOKS.admin || '').trim(),
+        };
+      }
+
+      function saveWebhooks(obj) {
+        safeWriteJson(STORAGE.webhooks, obj);
+      }
+
+      function isValidWebhook(url) {
+        return /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//i.test(String(url || '').trim());
+      }
+
+      function pushHistory(entry) {
+        const list = safeReadJson(STORAGE.history, []);
+        list.unshift({ ...entry, id: Date.now() + Math.random().toString(36).slice(2, 6), createdAt: new Date().toLocaleString('ar-EG') });
+        if (list.length > 60) list.length = 60;
+        safeWriteJson(STORAGE.history, list);
+      }
+
+      function showToast(msg, type = 'success') {
+        const cls = {
+          success: 'bg-emerald-600/95 border-emerald-400/40 text-white',
+          error: 'bg-rose-600/95 border-rose-400/40 text-white',
+          warning: 'bg-amber-600/95 border-amber-400/40 text-slate-950',
+          info: 'bg-slate-800/95 border-sky-400/40 text-sky-100',
+        }[type] || 'bg-slate-800 text-white border-slate-600';
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-2xl text-xs sm:text-sm font-bold text-center fade-up ${cls}`;
+        el.textContent = msg;
+        document.getElementById('toastWrap').appendChild(el);
+        setTimeout(() => {
+          el.style.transition = 'opacity 0.22s ease';
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 240);
+        }, 3000);
+      }
+
+      // نسخ النص باستخدام document.execCommand('copy') لضمان العمل داخل أي iFrame أو متصفح
+      function copyToClipboard(text, successMsg = 'تم النسخ بنجاح ✅') {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) {
+            showToast(successMsg, 'success');
+          } else {
+            showToast('تعذّر النسخ التلقائي — حدّد النص وانسخه يدوياً', 'warning');
+          }
+        } catch {
+          showToast('تعذّر النسخ التلقائي', 'error');
+        }
+      }
+
+      function downloadTxt(filename, content) {
+        try {
+          const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('تم تحميل الملف بنجاح (.txt)', 'info');
+        } catch {
+          showToast('تعذّر تحميل الملف', 'error');
+        }
+      }
+
+      // نافذة التأكيد المخصصة
+      let onConfirmFn = null;
+      const confirmModal = document.getElementById('confirmModal');
+      function openConfirm(title, desc, okText, fn) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmDesc').textContent = desc;
+        document.getElementById('confirmOkBtn').textContent = okText;
+        onConfirmFn = fn;
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      }
+      document.getElementById('confirmCancelBtn').onclick = () => {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        onConfirmFn = null;
+      };
+      document.getElementById('confirmOkBtn').onclick = () => {
+        const fn = onConfirmFn;
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        onConfirmFn = null;
+        if (fn) fn();
+      };
+      confirmModal.addEventListener('click', (e) => {
+        if (e.target === confirmModal) {
+          confirmModal.classList.add('hidden');
+          confirmModal.classList.remove('flex');
+          onConfirmFn = null;
+        }
+      });
+
+      // إرسال البيانات إلى Discord Webhook
+      async function sendWebhook(url, payload) {
+        if (!isValidWebhook(url)) return { sent: false, reason: 'no_webhook' };
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) return { sent: false, reason: `HTTP_${res.status}` };
+          return { sent: true };
+        } catch {
+          return { sent: false, reason: 'network' };
+        }
+      }
+
+      // تحديث ثيم الصفحة حسب الفريق
+      function applyTheme(route) {
+        const t = THEME_MAP[route] || THEME_MAP.hub;
+        document.body.style.setProperty('--accent-hex', t.hex);
+        document.body.style.setProperty('--accent-glow', t.glow);
+        document.body.style.setProperty('--accent-ring', t.ring);
+      }
+
+      // التحقق من الحقول المطلوبة وإظهار خطأ واضح أسفل كل حقل
+      function validateRequired(rules) {
+        let firstBad = null;
+        rules.forEach(({ el, check, msg }) => {
+          const errEl = el.parentElement.querySelector('.field-err');
+          const ok = check();
+          if (!ok) {
+            el.classList.add('invalid-field');
+            if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+            if (!firstBad) firstBad = el;
+          } else {
+            el.classList.remove('invalid-field');
+            if (errEl) errEl.classList.add('hidden');
+          }
+        });
+        if (firstBad) {
+          firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => firstBad.focus?.(), 200);
+          showToast('يرجى إكمال الحقول المطلوبة (*)', 'warning');
+          return false;
+        }
+        return true;
+      }
+
+      // =========================================================================
+      // نظام التوجيه عبر الرابط (#drone | #evidence | #admin | #setup)
+      // - إذا فتح العضو رابط فريق مباشر (#drone مثلاً) لا يرى أي أزرار للفرق الأخرى!
+      // =========================================================================
+      function parseHash() {
+        const h = (window.location.hash || '').replace(/^#\/?/, '').trim().toLowerCase();
+        if (['drone', 'evidence', 'admin', 'setup'].includes(h)) return h;
+        return 'hub';
+      }
+
+      function navigate(route, fromHub = false) {
+        state.route = route;
+        state.openedFromHub = fromHub;
+        state.submitted = null;
+        const targetHash = route === 'hub' ? '' : `#${route}`;
+        if (window.location.hash !== targetHash) {
+          window.history.replaceState(null, '', targetHash || baseUrl());
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        render();
+      }
+
+      window.addEventListener('hashchange', () => {
+        state.route = parseHash();
+        state.openedFromHub = false;
+        state.submitted = null;
+        render();
+      });
+
+      function render() {
+        applyTheme(state.route);
+        if (state.submitted) {
+          renderSuccessView(appRoot, state.submitted);
+          return;
+        }
+        switch (state.route) {
+          case 'drone': renderDroneForm(appRoot); break;
+          case 'evidence': renderEvidenceForm(appRoot); break;
+          case 'admin': renderAdminForm(appRoot); break;
+          case 'setup': renderSetupPage(appRoot); break;
+          default: renderHubPage(appRoot);
+        }
+      }
+
+      // =========================================================================
+      // مكون رأس الصفحة بنمط Google Forms (مُوحّد لكل الفرق)
+      // =========================================================================
+      function formHeaderHtml({ borderClass, badgeText, badgeClass, emoji, title, subtitle, progressId, progressLabelId }) {
+        const backBtn = state.openedFromHub
+          ? `<button type="button" id="backToHubBtn" class="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-white transition-colors">
+               <span>←</span><span>العودة لقائمة النماذج</span>
+             </button>`
+          : '';
+
+        const progressHtml = progressId
+          ? `<div class="pt-4 mt-4 border-t border-form-border space-y-1.5">
+               <div class="flex items-center justify-between text-[11px]">
+                 <span class="text-slate-400 font-semibold">اكتمال الحقول المطلوبة</span>
+                 <span id="${progressLabelId}" class="font-mono font-bold text-slate-200">0%</span>
+               </div>
+               <div class="h-1.5 w-full rounded-full bg-form-input overflow-hidden">
+                 <div id="${progressId}" class="progress-fill h-full rounded-full" style="width: 0%; background-color: var(--accent-hex)"></div>
+               </div>
+             </div>`
+          : '';
+
+        return `
+          ${backBtn}
+          <header class="bg-form-card border border-form-border ${borderClass} border-t-8 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="flex items-start justify-between gap-3">
+              <div class="space-y-1.5 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-2xl leading-none" aria-hidden="true">${emoji}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeClass}">${esc(badgeText)}</span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-white pt-1">${esc(title)}</h1>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${esc(subtitle)}</p>
+              </div>
+            </div>
+            <p class="text-[11px] text-rose-400 font-semibold mt-3">* يشير إلى سؤال مطلوب</p>
+            ${progressHtml}
+          </header>
+        `;
+      }
+
+      function attachBackBtn() {
+        document.getElementById('backToHubBtn')?.addEventListener('click', () => navigate('hub', false));
+      }
+
+      // =========================================================================
+      // 1) الصفحة الرئيسية (HUB) — يفتحها المالك فقط للوصول لكل فورم ونسخ رابطه
+      // =========================================================================
+      function renderHubPage(root) {
+        const wh = getWebhooks();
+        const historyCount = safeReadJson(STORAGE.history, []).length;
+        const cards = [
+          {
+            route: 'drone', emoji: '🚁', title: 'فورم فريق الدرون',
+            tag: 'الأقسام 1 – 5', tagCls: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+            borderCls: 'hover:border-sky-500/50', btnCls: 'bg-sky-500 hover:bg-sky-400 text-slate-950',
+            desc: 'نموذج بلاغات المخالفات لأعضاء فريق الدرون (بيانات التقرير، اللاعب، المخالفة، الأدلة، والملاحظات).',
+            connected: isValidWebhook(wh.drone),
+          },
+          {
+            route: 'evidence', emoji: '📸', title: 'فورم فريق فحص الأدلة',
+            tag: 'فحص مستقل', tagCls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+            borderCls: 'hover:border-emerald-500/50', btnCls: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950',
+            desc: 'نموذج مخصص لفريق الأدلة للتحقق من الروابط وإصدار تقييم صحة الدليل فقط دون بيانات اللاعب.',
+            connected: isValidWebhook(wh.evidence),
+          },
+          {
+            route: 'admin', emoji: '⚖️', title: 'فورم مراجعة الإدارة',
+            tag: 'القسم 6 — سري', tagCls: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+            borderCls: 'hover:border-violet-500/50', btnCls: 'bg-violet-500 hover:bg-violet-400 text-white',
+            desc: 'نموذج الإدارة السري لاعتماد حالة التقرير، القانون المخالف، القرار النهائي، والعقوبة.',
+            connected: isValidWebhook(wh.admin),
+          },
+        ];
+
+        root.innerHTML = `
+          <div class="space-y-4 fade-up">
+            <header class="bg-form-card border border-form-border border-t-8 border-t-amber-500 rounded-2xl p-5 sm:p-6 shadow-xl">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2">
+                    <span class="text-2xl">🚁</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">بوابة النماذج</span>
+                  </div>
+                  <h1 class="text-xl sm:text-2xl font-extrabold text-white pt-1">نماذج فرق الدرون الرسمية</h1>
+                  <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    كل فريق ليه صفحة فورم مستقلة برابط مباشر — ابعت لكل روم رابط الفورم بتاعه فقط على الديسكورد.
+                  </p>
+                </div>
+                <button type="button" id="openSetupBtn" class="px-3.5 py-2.5 rounded-xl bg-form-input hover:bg-form-cardHover border border-form-border text-xs font-bold text-amber-300 flex items-center gap-1.5 shrink-0 transition-colors">
+                  <span>⚙️</span><span>إعدادات المالك والروابط</span>
+                  ${historyCount ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-[10px] font-mono">${historyCount}</span>` : ''}
+                </button>
+              </div>
+            </header>
+
+            <div class="space-y-3">
+              ${cards.map((c) => `
+                <article class="bg-form-card border border-form-border ${c.borderCls} rounded-2xl p-5 shadow-lg transition-all space-y-3.5">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                      <span class="text-2xl mt-0.5 shrink-0">${c.emoji}</span>
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <h2 class="text-base font-extrabold text-white">${c.title}</h2>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${c.tagCls}">${c.tag}</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1 leading-relaxed">${c.desc}</p>
+                      </div>
+                    </div>
+                    <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${c.connected ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-slate-700/40 text-slate-400 border-slate-700'}">
+                      ${c.connected ? 'Webhook متصل' : 'نسخ / محلي'}
+                    </span>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <button type="button" data-open-form="${c.route}" class="flex-1 min-w-[150px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${c.btnCls}">
+                      فتح الفورم
+                    </button>
+                    <button type="button" data-copy-link="${c.route}" class="py-2.5 px-4 rounded-xl bg-form-input hover:bg-form-cardHover border border-form-border text-xs font-bold text-slate-200 transition-colors">
+                      🔗 نسخ رابط الفريق
+                    </button>
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+
+            <div class="bg-form-card/70 border border-form-border rounded-2xl p-4 text-xs text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span>عاوز توزع الروابط كلها برسالة واحدة جاهزة للديسكورد؟</span>
+              <button type="button" id="copyAllLinksMsgBtn" class="px-4 py-2 rounded-xl bg-discord-blurple hover:bg-discord-blurpleHover text-white font-bold text-xs shrink-0 transition-colors">
+                نسخ رسالة الروابط للديسكورد
+              </button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('openSetupBtn').onclick = () => navigate('setup', true);
+        root.querySelectorAll('[data-open-form]').forEach((b) => {
+          b.onclick = () => navigate(b.dataset.openForm, true);
+        });
+        root.querySelectorAll('[data-copy-link]').forEach((b) => {
+          b.onclick = () => copyToClipboard(teamUrl(b.dataset.copyLink), 'تم نسخ رابط الفورم المباشر للديسكورد ✅');
+        });
+        document.getElementById('copyAllLinksMsgBtn').onclick = () => {
+          const msg = [
+            '🚁 **روابط نماذج تقارير فريق الدرون**',
+            '',
+            `• **فورم فريق الدرون:** ${teamUrl('drone')}`,
+            `• **فورم فريق فحص الأدلة:** ${teamUrl('evidence')}`,
+            `• **فورم مراجعة الإدارة:** ${teamUrl('admin')}`,
+            '',
+            'كل فريق يدخل على الرابط الخاص بيه فقط ويرفع تقريره.',
+          ].join('\n');
+          copyToClipboard(msg, 'تم نسخ رسالة الروابط للديسكورد ✅');
+        };
+      }
+
+      // =========================================================================
+      // 2) فورم فريق الدرون المستقل (#drone) — الأقسام 1 إلى 5 فقط
+      // =========================================================================
+      function renderDroneForm(root) {
+        const prefs = getPrefs();
+        const defaultNum = generateReportId();
+
+        root.innerHTML = `
+          <form id="droneForm" novalidate class="space-y-4 fade-up">
+            ${formHeaderHtml({
+              borderClass: 'border-t-sky-500',
+              badgeText: 'فريق الدرون — الأقسام 1 إلى 5',
+              badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+              emoji: '🚁',
+              title: 'نموذج تقرير فريق الدرون',
+              subtitle: 'املأ بيانات الواقعة بدقة لإرسال التقرير الرسمي مباشرةً إلى إدارة السيرفر. قسم فحص الأدلة والقرار الإداري منفصلان تماماً.',
+              progressId: 'droneProgressBar',
+              progressLabelId: 'droneProgressText',
+            })}
+
+            <!-- أولاً: بيانات التقرير -->
+            <section class="bg-form-card border border-form-border rounded-2xl p-5 space-y-4 shadow-lg">
+              <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2 border-b border-form-border pb-3">
+                <span>📌</span><span>أولاً: بيانات التقرير</span>
+              </h2>
+
+              <div class="space-y-3.5">
+                <div>
+                  <label for="d_reportId" class="block text-xs font-bold text-slate-200 mb-1.5">رقم التقرير</label>
+                  <div class="flex gap-2">
+                    <input id="d_reportId" type="text" class="form-input flex-1 rounded-xl px-3.5 py-3 text-xs sm:text-sm font-mono text-sky-300" value="${esc(defaultNum)}" />
+                    <button type="button" id="d_regenId" class="px-3.5 rounded-xl bg-form-input hover:bg-form-cardHover border border-form-border text-xs font-bold text-slate-300 hover:text-sky-300 transition-colors">توليد</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label for="d_date" class="block text-xs font-bold text-slate-200 mb-1.5">تاريخ التقرير</label>
+                    <input id="d_date" type="date" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm font-mono" value="${todayStr()}" />
+                  </div>
+                  <div>
+                    <label for="d_time" class="block text-xs font-bold text-slate-200 mb-1.5">وقت التقرير</label>
+                    <input id="d_time" type="time" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm font-mono" value="${nowTimeStr()}" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label for="d_member" class="block text-xs font-bold text-slate-200 mb-1.5">اسم عضو فريق الدرون <span class="text-rose-400">*</span></label>
+                    <input id="d_member" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="اكتب اسمك في الفريق" value="${esc(prefs.droneMember || '')}" />
+                    <p class="field-err hidden text-[11px] text-rose-400 mt-1 font-semibold"></p>
+                  </div>
+                  <div>
+                    <label for="d_patrol" class="block text-xs font-bold text-slate-200 mb-1.5">رقم الدورية</label>
+                    <input id="d_patrol" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm font-mono" placeholder="مثال: DRN-04" value="${esc(prefs.patrol || '')}" />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ثانياً: بيانات اللاعب -->
+            <section class="bg-form-card border border-form-border rounded-2xl p-5 space-y-4 shadow-lg">
+              <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2 border-b border-form-border pb-3">
+                <span>👤</span><span>ثانياً: بيانات اللاعب</span>
+              </h2>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="d_playerName" class="block text-xs font-bold text-slate-200 mb-1.5">اسم اللاعب <span class="text-rose-400">*</span></label>
+                  <input id="d_playerName" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="اسم اللاعب داخل المدينة" />
+                  <p class="field-err hidden text-[11px] text-rose-400 mt-1 font-semibold"></p>
+                </div>
+                <div>
+                  <label for="d_playerId" class="block text-xs font-bold text-slate-200 mb-1.5">رقم اللاعب (Player ID) <span class="text-rose-400">*</span></label>
+                  <input id="d_playerId" type="text" dir="ltr" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm font-mono text-left" placeholder="Player ID" />
+                  <p class="field-err hidden text-[11px] text-rose-400 mt-1 font-semibold"></p>
+                </div>
+                <div>
+                  <label for="d_license" class="block text-xs font-bold text-slate-200 mb-1.5">رقم الترخيص (إن وجد)</label>
+                  <input id="d_license" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="اختياري" />
+                </div>
+                <div>
+                  <label for="d_gang" class="block text-xs font-bold text-slate-200 mb-1.5">اسم العصابة أو المنظمة (إن وجد)</label>
+                  <input id="d_gang" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="اختياري" />
+                </div>
+              </div>
+            </section>
+
+            <!-- ثالثاً: بيانات المخالفة -->
+            <section class="bg-form-card border border-form-border rounded-2xl p-5 space-y-4 shadow-lg">
+              <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2 border-b border-form-border pb-3">
+                <span>⚠️</span><span>ثالثاً: بيانات المخالفة</span>
+              </h2>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="d_type" class="block text-xs font-bold text-slate-200 mb-1.5">نوع المخالفة <span class="text-rose-400">*</span></label>
+                  <select id="d_type" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm cursor-pointer">
+                    ${VIOLATION_TYPES.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label for="d_law" class="block text-xs font-bold text-slate-200 mb-1.5">رقم القانون المخالف</label>
+                  <input id="d_law" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="مثال: المادة 4 / بند 2" />
+                </div>
+              </div>
+
+              <div id="d_customTypeWrap" class="hidden">
+                <label for="d_customType" class="block text-xs font-bold text-amber-300 mb-1.5">اكتب نوع المخالفة يدوياً</label>
+                <input id="d_customType" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="حدد نوع المخالفة..." />
+              </div>
+
+              <div>
+                <span class="block text-xs font-bold text-slate-200 mb-2">تصنيف المخالفة</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  ${SEVERITIES.map((s, idx) => `
+                    <label class="cursor-pointer">
+                      <input type="radio" name="d_severity" value="${s.value}" ${idx === 1 ? 'checked' : ''} class="peer sr-only" />
+                      <div class="p-3 rounded-xl bg-form-input border border-form-border text-center peer-checked:bg-sky-500/20 peer-checked:border-sky-400 peer-checked:text-sky-200 transition-all">
+                        <div class="text-xs font-extrabold">${s.value}</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">${s.hint}</div>
+                      </div>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div>
+                <label for="d_location" class="block text-xs font-bold text-slate-200 mb-1.5">مكان حدوث المخالفة <span class="text-rose-400">*</span></label>
+                <input id="d_location" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="اسم المنطقة داخل المدينة" />
+                <p class="field-err hidden text-[11px] text-rose-400 mt-1 font-semibold"></p>
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                  ${CITY_SPOTS.map((spot) => `<button type="button" data-spot="${spot}" class="px-2.5 py-1 rounded-lg bg-form-input hover:bg-sky-500/15 border border-form-border text-[11px] text-slate-300 hover:text-sky-300 transition-colors">${spot}</button>`).join('')}
+                </div>
+              </div>
+
+              <div>
+                <label for="d_desc" class="block text-xs font-bold text-slate-200 mb-1.5">وصف المخالفة بالتفصيل <span class="text-rose-400">*</span></label>
+                <textarea id="d_desc" rows="3" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm resize-y" placeholder="اشرح اللي حصل بالتفصيل..."></textarea>
+                <p class="field-err hidden text-[11px] text-rose-400 mt-1 font-semibold"></p>
+              </div>
+            </section>
+
+            <!-- رابعاً: الأدلة والإثباتات -->
+            <section class="bg-form-card border border-form-border rounded-2xl p-5 space-y-4 shadow-lg">
+              <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2 border-b border-form-border pb-3">
+                <span>📸</span><span>رابعاً: الأدلة والإثباتات</span>
+              </h2>
+
+              <div class="space-y-3.5">
+                <div>
+                  <label for="d_video" class="block text-xs font-bold text-slate-200 mb-1.5">رابط الفيديو</label>
+                  <input id="d_video" type="url" dir="ltr" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm text-left" placeholder="https://youtube.com/... أو Medal / Streamable" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label for="d_timestamp" class="block text-xs font-bold text-slate-200 mb-1.5">توقيت اللقطة في الفيديو (اختياري)</label>
+                    <input id="d_timestamp" type="text" dir="ltr" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm font-mono text-left" placeholder="01:20 - 02:05" />
+                  </div>
+                  <div>
+                    <label for="d_images" class="block text-xs font-bold text-slate-200 mb-1.5">رابط الصور (رابط في كل سطر)</label>
+                    <textarea id="d_images" rows="2" dir="ltr" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm text-left" placeholder="https://..."></textarea>
+                  </div>
+                </div>
+                <div>
+                  <label for="d_extraEv" class="block text-xs font-bold text-slate-200 mb-1.5">أدلة إضافية</label>
+                  <textarea id="d_extraEv" rows="2" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="لقطات شات، شهود، معلومات مساعدة..."></textarea>
+                </div>
+              </div>
+            </section>
+
+            <!-- خامساً: ملاحظات عضو فريق الدرون -->
+            <section class="bg-form-card border border-form-border rounded-2xl p-5 space-y-4 shadow-lg">
+              <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2 border-b border-form-border pb-3">
+                <span>📝</span><span>خامساً: ملاحظات عضو فريق الدرون</span>
+              </h2>
+
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <label for="d_details" class="text-xs font-bold text-slate-200">ماذا حدث بالتفصيل؟</label>
+                  <button type="button" id="d_copyDescBtn" class="text-[11px] font-bold text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 px-2.5 py-1 rounded-lg border border-sky-500/25 transition-colors">
+                    نسخ نفس وصف المخالفة
+                  </button>
+                </div>
+                <textarea id="d_details" rows="2" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="سرد مختصر من منظور عضو الدرون..."></textarea>
+              </div>
+
+              <div>
+                <span class="block text-xs font-bold text-slate-200 mb-2">هل شاهدت المخالفة بنفسك؟</span>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  ${['نعم، شاهدتها بنفسي', 'عبر الدرون فقط', 'لا، بناءً على بلاغ'].map((opt, idx) => `
+                    <label class="cursor-pointer">
+                      <input type="radio" name="d_witness" value="${opt}" ${idx === 0 ? 'checked' : ''} class="peer sr-only" />
+                      <div class="p-3 rounded-xl bg-form-input border border-form-border text-xs font-bold text-slate-300 text-center peer-checked:bg-sky-500/20 peer-checked:border-sky-400 peer-checked:text-sky-200 transition-all">${opt}</div>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="d_others" class="block text-xs font-bold text-slate-200 mb-1.5">هل يوجد لاعبون آخرون مشاركون؟</label>
+                  <input id="d_others" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="أسماء / IDs إن وجدت" />
+                </div>
+                <div>
+                  <label for="d_notes" class="block text-xs font-bold text-slate-200 mb-1.5">ملاحظات إضافية</label>
+                  <input id="d_notes" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="اختياري" />
+                </div>
+              </div>
+            </section>
+
+            <!-- أزرار الإرسال والتصفير -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button type="submit" id="d_submitBtn" class="flex-1 min-w-[200px] py-3.5 px-6 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm shadow-lg shadow-sky-500/20 transition-all">
+                إرسال التقرير الرسمي 🚀
+              </button>
+              <button type="button" id="d_clearBtn" class="py-3.5 px-4 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-300 transition-colors">
+                مسح النموذج
+              </button>
+            </div>
+          </form>
+        `;
+
+        attachBackBtn();
+
+        const form = document.getElementById('droneForm');
+        const elType = document.getElementById('d_type');
+        const elCustomWrap = document.getElementById('d_customTypeWrap');
+        const elMember = document.getElementById('d_member');
+        const elPatrol = document.getElementById('d_patrol');
+        const elPlayerName = document.getElementById('d_playerName');
+        const elPlayerId = document.getElementById('d_playerId');
+        const elLocation = document.getElementById('d_location');
+        const elDesc = document.getElementById('d_desc');
+
+        const updateProgress = () => {
+          const reqVals = [elMember.value.trim(), elPlayerName.value.trim(), elPlayerId.value.trim(), elLocation.value.trim(), elDesc.value.trim()];
+          const pct = Math.round((reqVals.filter(Boolean).length / reqVals.length) * 100);
+          document.getElementById('droneProgressBar').style.width = `${pct}%`;
+          document.getElementById('droneProgressText').textContent = `${pct}%`;
+        };
+
+        form.querySelectorAll('input, select, textarea').forEach((el) => {
+          el.addEventListener('input', () => {
+            el.classList.remove('invalid-field');
+            el.parentElement.querySelector('.field-err')?.classList.add('hidden');
+            updateProgress();
+          });
+          el.addEventListener('change', updateProgress);
+        });
+
+        elMember.addEventListener('input', () => savePref('droneMember', elMember.value.trim()));
+        elPatrol.addEventListener('input', () => savePref('patrol', elPatrol.value.trim()));
+        elType.addEventListener('change', () => {
+          elCustomWrap.classList.toggle('hidden', elType.value !== 'أخرى (تحديد يدوي)');
+        });
+
+        document.getElementById('d_regenId').onclick = () => {
+          document.getElementById('d_reportId').value = generateReportId();
+          showToast('تم توليد رقم تقرير جديد', 'info');
+        };
+
+        root.querySelectorAll('[data-spot]').forEach((btn) => {
+          btn.onclick = () => {
+            elLocation.value = btn.dataset.spot;
+            elLocation.classList.remove('invalid-field');
+            elLocation.parentElement.querySelector('.field-err')?.classList.add('hidden');
+            updateProgress();
+          };
+        });
+
+        document.getElementById('d_copyDescBtn').onclick = () => {
+          if (!elDesc.value.trim()) return showToast('اكتب وصف المخالفة في القسم الثالث أولاً', 'warning');
+          document.getElementById('d_details').value = elDesc.value.trim();
+          showToast('تم نسخ الوصف بنجاح', 'success');
+        };
+
+        document.getElementById('d_clearBtn').onclick = () => {
+          openConfirm('مسح النموذج', 'هل تريد مسح كل بيانات التقرير الحالي؟ (اسمك ورقم الدورية يفضلان محفوظين)', 'مسح', () => {
+            renderDroneForm(root);
+            showToast('تم مسح النموذج', 'info');
+          });
+        };
+
+        updateProgress();
+
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const ok = validateRequired([
+            { el: elMember, check: () => !!elMember.value.trim(), msg: 'اكتب اسم عضو فريق الدرون' },
+            { el: elPlayerName, check: () => !!elPlayerName.value.trim(), msg: 'اكتب اسم اللاعب' },
+            { el: elPlayerId, check: () => !!elPlayerId.value.trim(), msg: 'اكتب رقم اللاعب (Player ID)' },
+            { el: elLocation, check: () => !!elLocation.value.trim(), msg: 'حدد مكان حدوث المخالفة' },
+            { el: elDesc, check: () => !!elDesc.value.trim(), msg: 'اشرح المخالفة بالتفصيل' },
+          ]);
+          if (!ok) return;
+
+          const sevVal = document.querySelector('input[name="d_severity"]:checked')?.value || 'متوسطة';
+          const sevColor = SEVERITIES.find((s) => s.value === sevVal)?.color || 0x0ea5e9;
+          const vType = elType.value === 'أخرى (تحديد يدوي)'
+            ? (document.getElementById('d_customType').value.trim() || 'أخرى')
+            : elType.value;
+
+          const d = {
+            reportId: document.getElementById('d_reportId').value.trim() || generateReportId(),
+            date: document.getElementById('d_date').value,
+            time: document.getElementById('d_time').value,
+            member: elMember.value.trim(),
+            patrol: elPatrol.value.trim(),
+            playerName: elPlayerName.value.trim(),
+            playerId: elPlayerId.value.trim(),
+            license: document.getElementById('d_license').value.trim(),
+            gang: document.getElementById('d_gang').value.trim(),
+            violationType: vType,
+            severity: sevVal,
+            law: document.getElementById('d_law').value.trim(),
+            location: elLocation.value.trim(),
+            desc: elDesc.value.trim(),
+            video: document.getElementById('d_video').value.trim(),
+            timestamp: document.getElementById('d_timestamp').value.trim(),
+            images: document.getElementById('d_images').value.trim(),
+            extraEv: document.getElementById('d_extraEv').value.trim(),
+            details: document.getElementById('d_details').value.trim(),
+            witness: document.querySelector('input[name="d_witness"]:checked')?.value || '',
+            others: document.getElementById('d_others').value.trim(),
+            notes: document.getElementById('d_notes').value.trim(),
+          };
+
+          const discordText = [
+            `# 🚁 فريق الدرون | نموذج التقرير الرسمي`,
+            `━━━━━━━━━━━━━━━━━━`,
+            `**📌 أولاً: بيانات التقرير**`,
+            `• رقم التقرير: \`${d.reportId}\``,
+            `• التاريخ والوقت: ${d.date} | ${d.time}`,
+            `• اسم عضو فريق الدرون: ${d.member}`,
+            `• رقم الدورية: ${d.patrol || '—'}`,
+            ``,
+            `**👤 ثانياً: بيانات اللاعب**`,
+            `• اسم اللاعب: ${d.playerName}`,
+            `• رقم اللاعب (ID): \`${d.playerId}\``,
+            `• رقم الترخيص: ${d.license || '—'}`,
+            `• العصابة / المنظمة: ${d.gang || '—'}`,
+            ``,
+            `**⚠️ ثالثاً: بيانات المخالفة**`,
+            `• نوع المخالفة: **${d.violationType}**`,
+            `• تصنيف المخالفة: **${d.severity}**`,
+            `• رقم القانون: ${d.law || '—'}`,
+            `• مكان الحدوث: ${d.location}`,
+            `• الوصف: ${d.desc}`,
+            ``,
+            `**📸 رابعاً: الأدلة والإثباتات**`,
+            `• الفيديو: ${d.video || '—'} ${d.timestamp ? `(${d.timestamp})` : ''}`,
+            `• الصور: ${d.images || '—'}`,
+            `• أدلة إضافية: ${d.extraEv || '—'}`,
+            ``,
+            `**📝 خامساً: ملاحظات عضو فريق الدرون**`,
+            `• ماذا حدث بالتفصيل؟ ${d.details || '—'}`,
+            `• هل شاهدت المخالفة بنفسك؟ ${d.witness}`,
+            `• لاعبون آخرون مشاركون: ${d.others || '—'}`,
+            `• ملاحظات إضافية: ${d.notes || '—'}`,
+            `━━━━━━━━━━━━━━━━━━`,
+            `**🚁 فريق الدرون — راقب - وثّق - أبلغ**`,
+          ].join('\n');
+
+          const embedPayload = {
+            username: 'فريق الدرون | تقارير',
+            embeds: [{
+              title: `🚁 تقرير جديد: ${d.reportId}`,
+              color: sevColor,
+              fields: [
+                { name: '📌 بيانات التقرير', value: `العضو: ${d.member}\nالدورية: ${d.patrol || '—'}\nالتوقيت: ${d.date} ${d.time}`.slice(0, 1024), inline: true },
+                { name: '👤 بيانات اللاعب', value: `الاسم: ${d.playerName}\nID: \`${d.playerId}\`\nالعصابة: ${d.gang || '—'}\nالترخيص: ${d.license || '—'}`.slice(0, 1024), inline: true },
+                { name: '⚠️ المخالفة', value: `النوع: **${d.violationType}** (${d.severity})\nالقانون: ${d.law || '—'}\nالمكان: ${d.location}\nالوصف: ${d.desc}`.slice(0, 1024), inline: false },
+                { name: '📸 الأدلة', value: `الفيديو: ${d.video || '—'} ${d.timestamp ? `(${d.timestamp})` : ''}\nالصور: ${d.images || '—'}\nإضافية: ${d.extraEv || '—'}`.slice(0, 1024), inline: false },
+                { name: '📝 ملاحظات الدرون', value: `شاهد بنفسه؟ ${d.witness}\nماذا حدث؟ ${d.details || '—'}\nآخرون: ${d.others || '—'}\nملاحظات: ${d.notes || '—'}`.slice(0, 1024), inline: false },
+              ],
+              footer: { text: 'فريق الدرون • راقب - وثّق - أبلغ' },
+              timestamp: new Date().toISOString(),
+            }],
+          };
+
+          const btn = document.getElementById('d_submitBtn');
+          btn.disabled = true;
+          btn.textContent = 'جاري إرسال التقرير...';
+
+          const wh = getWebhooks().drone;
+          const res = await sendWebhook(wh, embedPayload);
+          pushHistory({ team: 'فريق الدرون', reportId: d.reportId, summary: `${d.violationType} ضد ${d.playerName}`, discordText, webhookSent: res.sent });
+
+          state.submitted = {
+            team: 'drone',
+            accentBtn: 'bg-sky-500 hover:bg-sky-400 text-slate-950',
+            emoji: '🚁',
+            reportId: d.reportId,
+            title: res.sent ? 'تم إرسال التقرير إلى الديسكورد بنجاح!' : 'تم تجهيز وحفظ التقرير بنجاح!',
+            desc: res.sent
+              ? 'وصل تقريرك مباشرة إلى القناة المخصصة للمالك والإدارة.'
+              : 'لم يتم ربط Webhook لقناة الدرون بعد — اضغط "نسخ التقرير للديسكورد" بالأسفل والصقه في روم التقارير.',
+            discordText,
+            webhookSent: res.sent,
+          };
+          render();
+        };
+      }
+
+      // =========================================================================
+      // 3) فورم فريق فحص الأدلة المستقل (#evidence) — معزول تماماً
+      // =========================================================================
+      function renderEvidenceForm(root) {
+        const prefs = getPrefs();
+
+        root.innerHTML = `
+          <form id="evidenceForm" novalidate class="space-y-4 fade-up">
+            ${formHeaderHtml({
+              borderClass: 'border-t-emerald-500',
+              badgeText: 'فريق فحص الأدلة — نموذج مستقل',
+              badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+              emoji: '📸',
+              title: 'نموذج فحص الأدلة والتحقق',
+              subtitle: 'هذا النموذج مخصص لفريق الأدلة فقط لتقييم صحة الفيديو والصور دون الاطلاع على بيانات اللاعب أو قرار الإدارة.',
+              progressId: 'evProgressBar',
+              progressLabelId: 'evProgressText',
+            })}
+
+            <section class="bg-form-card border border-form-border rounded-2xl p-5 space-y-4 shadow-lg">
+              <h2 class="text-sm sm:text-base font-extrabold text-white border-b border-form-border pb-3">1. البيانات المرجعية</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="e_reportId" class="block text-xs font-bold text-slate-200 mb-1.5">رقم التقرير <span class="text-rose-400">*</span></label>
+                  <input id="e_reportId" type="text" dir="ltr" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm font-mono text-emerald-300 text-left" placeholder="DRN-20261219-XXXX" />
+                  <p class="field-err hidden text-[11px] text-rose-400 mt-1 font-semibold"></p>
+                </div>
+                <div>
+                  <label for="e_reviewer" class="block text-xs font-bold text-slate-200 mb-1.5">اسم فاحص الأدلة <span class="text-rose-400">*</span></label>
+                  <input id="e_reviewer" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="اسمك في فريق الأدلة" value="${esc(prefs.evReviewer || '')}" />
+                  <p class="field-err hidden text-[11px] text-rose-400 mt-1 font-semibold"></p>
+                </div>
+                <div>
+                  <label for="e_date" class="block text-xs font-bold text-slate-200 mb-1.5">تاريخ الفحص</label>
+                  <input id="e_date" type="date" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm font-mono" value="${todayStr()}" />
+                </div>
+                <div>
+                  <label for="e_link" class="block text-xs font-bold text-slate-200 mb-1.5">رابط الدليل الذي تم فحصه (اختياري)</label>
+                  <input id="e_link" type="url" dir="ltr" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm text-left" placeholder="https://..." />
+                </div>
+              </div>
+            </section>
+
+            <section class="bg-form-card border border-form-border rounded-2xl p-5 space-y-4 shadow-lg">
+              <h2 class="text-sm sm:text-base font-extrabold text-white border-b border-form-border pb-3">2. قائمة التحقق السريع</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${EVIDENCE_CHECKS.map((c) => `
+                  <label class="flex items-center gap-3 p-3 rounded-xl bg-form-input border border-form-border cursor-pointer hover:border-emerald-500/40 text-xs text-slate-200">
+                    <input type="checkbox" name="e_checks" value="${esc(c.label)}" class="w-4 h-4 accent-emerald-500 rounded shrink-0" />
+                    <span>${esc(c.label)}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </section>
+
+            <section class="bg-form-card border border-form-border rounded-2xl p-5 space-y-4 shadow-lg">
+              <h2 class="text-sm sm:text-base font-extrabold text-white border-b border-form-border pb-3">3. تقييم صحة الأدلة <span class="text-rose-400">*</span></h2>
+              <div id="e_resultBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${EVIDENCE_RESULTS.map((r) => `
+                  <label class="cursor-pointer">
+                    <input type="radio" name="e_validity" value="${r.value}" class="peer sr-only" />
+                    <div class="p-3.5 rounded-xl bg-form-input border border-form-border peer-checked:bg-emerald-500/20 peer-checked:border-emerald-400 transition-all">
+                      <div class="text-xs sm:text-sm font-extrabold text-white">${r.value}</div>
+                      <div class="text-[11px] text-slate-400 mt-0.5">${r.desc}</div>
+                    </div>
+                  </label>
+                `).join('')}
+              </div>
+              <p class="field-err hidden text-[11px] text-rose-400 font-semibold"></p>
+
+              <div>
+                <label for="e_notes" class="block text-xs font-bold text-slate-200 mb-1.5">ملاحظات فاحص الأدلة</label>
+                <textarea id="e_notes" rows="3" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="اكتب أي تفاصيل أو سبب نقص الدليل إن وجد..."></textarea>
+              </div>
+            </section>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button type="submit" id="e_submitBtn" class="flex-1 min-w-[200px] py-3.5 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition-all">
+                اعتماد وإرسال نتيجة الفحص ✅
+              </button>
+              <button type="button" id="e_clearBtn" class="py-3.5 px-4 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-300 transition-colors">
+                مسح النموذج
+              </button>
+            </div>
+          </form>
+        `;
+
+        attachBackBtn();
+
+        const form = document.getElementById('evidenceForm');
+        const elId = document.getElementById('e_reportId');
+        const elRev = document.getElementById('e_reviewer');
+        const elResultBox = document.getElementById('e_resultBox');
+
+        const updateProgress = () => {
+          const picked = document.querySelector('input[name="e_validity"]:checked');
+          const arr = [elId.value.trim(), elRev.value.trim(), picked ? '1' : ''];
+          const pct = Math.round((arr.filter(Boolean).length / arr.length) * 100);
+          document.getElementById('evProgressBar').style.width = `${pct}%`;
+          document.getElementById('evProgressText').textContent = `${pct}%`;
+        };
+
+        form.querySelectorAll('input, textarea').forEach((el) => {
+          el.addEventListener('input', () => {
+            el.classList.remove('invalid-field');
+            el.parentElement.querySelector('.field-err')?.classList.add('hidden');
+            updateProgress();
+          });
+          el.addEventListener('change', () => {
+            elResultBox.classList.remove('invalid-field');
+            elResultBox.parentElement.querySelector('.field-err')?.classList.add('hidden');
+            updateProgress();
+          });
+        });
+
+        elRev.addEventListener('input', () => savePref('evReviewer', elRev.value.trim()));
+        document.getElementById('e_clearBtn').onclick = () => {
+          openConfirm('مسح النموذج', 'هل تريد مسح بيانات فحص الأدلة الحالية؟', 'مسح', () => renderEvidenceForm(root));
+        };
+        updateProgress();
+
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const pickedRadio = document.querySelector('input[name="e_validity"]:checked');
+          const ok = validateRequired([
+            { el: elId, check: () => !!elId.value.trim(), msg: 'أدخل رقم التقرير' },
+            { el: elRev, check: () => !!elRev.value.trim(), msg: 'أدخل اسم فاحص الأدلة' },
+            { el: elResultBox, check: () => !!pickedRadio, msg: 'اختر تقييم صحة الأدلة' },
+          ]);
+          if (!ok) return;
+
+          const checks = Array.from(document.querySelectorAll('input[name="e_checks"]:checked')).map((c) => `✅ ${c.value}`);
+          const d = {
+            reportId: elId.value.trim(),
+            reviewer: elRev.value.trim(),
+            date: document.getElementById('e_date').value,
+            link: document.getElementById('e_link').value.trim(),
+            validity: pickedRadio.value,
+            checks,
+            notes: document.getElementById('e_notes').value.trim(),
+          };
+
+          const discordText = [
+            `# 📸 فريق فحص الأدلة | نتيجة التحقق`,
+            `━━━━━━━━━━━━━━━━━━`,
+            `• رقم التقرير: \`${d.reportId}\``,
+            `• فاحص الأدلة: ${d.reviewer}`,
+            `• تاريخ الفحص: ${d.date}`,
+            `• الرابط المفحوص: ${d.link || '—'}`,
+            `• **نتيجة التقييم: ${d.validity}**`,
+            checks.length ? `• التحقق:\n${checks.join('\n')}` : '',
+            `• ملاحظات الفاحص: ${d.notes || '—'}`,
+            `━━━━━━━━━━━━━━━━━━`,
+          ].filter(Boolean).join('\n');
+
+          const embedPayload = {
+            username: 'فريق فحص الأدلة | Bot',
+            embeds: [{
+              title: `📸 نتيجة فحص الأدلة: ${d.reportId}`,
+              color: d.validity === 'صحيحة وكافية' ? 0x10b981 : 0xf97316,
+              fields: [
+                { name: 'التقييم النهائي', value: `**${d.validity}**`, inline: true },
+                { name: 'الفاحص', value: d.reviewer, inline: true },
+                { name: 'الرابط', value: d.link || '—', inline: false },
+                { name: 'قائمة التحقق', value: checks.length ? checks.join('\n') : 'لم يتم تحديد بنود', inline: false },
+                { name: 'ملاحظات الفاحص', value: d.notes || '—', inline: false },
+              ],
+              footer: { text: 'فريق الدرون • قسم فحص الأدلة' },
+              timestamp: new Date().toISOString(),
+            }],
+          };
+
+          const btn = document.getElementById('e_submitBtn');
+          btn.disabled = true;
+          btn.textContent = 'جاري الإرسال...';
+
+          const res = await sendWebhook(getWebhooks().evidence, embedPayload);
+          pushHistory({ team: 'فريق الأدلة', reportId: d.reportId, summary: d.validity, discordText, webhookSent: res.sent });
+
+          state.submitted = {
+            team: 'evidence',
+            accentBtn: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950',
+            emoji: '📸',
+            reportId: d.reportId,
+            title: res.sent ? 'تم إرسال نتيجة الفحص إلى الديسكورد!' : 'تم حفظ نتيجة الفحص بنجاح!',
+            desc: res.sent
+              ? 'وصل تقييمك مباشرةً إلى قناة فحص الأدلة الخاصة بالإدارة والمالك.'
+              : 'لم يتم ربط Webhook لقناة الأدلة بعد — اضغط "نسخ التقرير للديسكورد" بالأسفل.',
+            discordText,
+            webhookSent: res.sent,
+          };
+          render();
+        };
+      }
+
+      // =========================================================================
+      // 4) فورم مراجعة الإدارة المستقل (#admin) — القسم السادس السري
+      // =========================================================================
+      function renderAdminForm(root) {
+        const prefs = getPrefs();
+
+        root.innerHTML = `
+          <form id="adminForm" novalidate class="space-y-4 fade-up">
+            ${formHeaderHtml({
+              borderClass: 'border-t-violet-500',
+              badgeText: 'مراجعة الإدارة — القسم السادس (سري)',
+              badgeClass: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+              emoji: '⚖️',
+              title: 'نموذج القرار الإداري النهائي',
+              subtitle: 'خاص بمسؤولي الإدارة فقط لتسجيل حالة التقرير، القانون المخالف، القرار النهائي، والعقوبة المقررة.',
+              progressId: 'adProgressBar',
+              progressLabelId: 'adProgressText',
+            })}
+
+            <section class="bg-form-card border border-form-border rounded-2xl p-5 space-y-4 shadow-lg">
+              <h2 class="text-sm sm:text-base font-extrabold text-white border-b border-form-border pb-3">1. بيانات المراجعة</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="a_reportId" class="block text-xs font-bold text-slate-200 mb-1.5">رقم التقرير <span class="text-rose-400">*</span></label>
+                  <input id="a_reportId" type="text" dir="ltr" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm font-mono text-violet-300 text-left" placeholder="DRN-20261219-XXXX" />
+                  <p class="field-err hidden text-[11px] text-rose-400 mt-1 font-semibold"></p>
+                </div>
+                <div>
+                  <label for="a_reviewer" class="block text-xs font-bold text-slate-200 mb-1.5">اسم المسؤول عن المراجعة <span class="text-rose-400">*</span></label>
+                  <input id="a_reviewer" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="اسم الإداري" value="${esc(prefs.adminReviewer || '')}" />
+                  <p class="field-err hidden text-[11px] text-rose-400 mt-1 font-semibold"></p>
+                </div>
+              </div>
+
+              <div>
+                <span class="block text-xs font-bold text-slate-200 mb-2">حالة التقرير <span class="text-rose-400">*</span></span>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  ${ADMIN_STATUSES.map((st, idx) => `
+                    <label class="cursor-pointer">
+                      <input type="radio" name="a_status" value="${st}" ${idx === 2 ? 'checked' : ''} class="peer sr-only" />
+                      <div class="py-3 px-2 rounded-xl bg-form-input border border-form-border text-[11px] font-bold text-slate-300 text-center peer-checked:bg-violet-500/25 peer-checked:border-violet-400 peer-checked:text-violet-100 transition-all">${st}</div>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            </section>
+
+            <section class="bg-form-card border border-form-border rounded-2xl p-5 space-y-4 shadow-lg">
+              <h2 class="text-sm sm:text-base font-extrabold text-white border-b border-form-border pb-3">2. سادساً: القرار والعقوبة</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="a_evValidity" class="block text-xs font-bold text-slate-200 mb-1.5">مدى صحة الأدلة</label>
+                  <select id="a_evValidity" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm cursor-pointer">
+                    <option value="">— اختر —</option>
+                    ${EVIDENCE_RESULTS.map((r) => `<option value="${r.value}">${r.value}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label for="a_law" class="block text-xs font-bold text-slate-200 mb-1.5">القانون الذي تمت مخالفته</label>
+                  <input id="a_law" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="مثال: RDM / المادة 4" />
+                </div>
+                <div>
+                  <label for="a_penalty" class="block text-xs font-bold text-slate-200 mb-1.5">العقوبة المقررة</label>
+                  <select id="a_penalty" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm cursor-pointer">
+                    <option value="">— بدون تحديد —</option>
+                    ${PENALTIES.map((pn) => `<option value="${pn}">${pn}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label for="a_duration" class="block text-xs font-bold text-slate-200 mb-1.5">مدة العقوبة (إن وجدت)</label>
+                  <input id="a_duration" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="مثال: 3 أيام" />
+                </div>
+              </div>
+
+              <div>
+                <label for="a_decision" class="block text-xs font-bold text-slate-200 mb-1.5">القرار النهائي <span class="text-rose-400">*</span></label>
+                <input id="a_decision" type="text" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="مثال: قبول التقرير وتطبيق العقوبة المقررة" />
+                <p class="field-err hidden text-[11px] text-rose-400 mt-1 font-semibold"></p>
+              </div>
+
+              <div>
+                <label for="a_notes" class="block text-xs font-bold text-slate-200 mb-1.5">ملاحظات الإدارة (سرية)</label>
+                <textarea id="a_notes" rows="3" class="form-input w-full rounded-xl px-3.5 py-3 text-xs sm:text-sm" placeholder="ملاحظات داخلية للإدارة والمالك فقط..."></textarea>
+              </div>
+            </section>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button type="submit" id="a_submitBtn" class="flex-1 min-w-[200px] py-3.5 px-6 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-sm shadow-lg shadow-violet-500/20 transition-all">
+                اعتماد وإرسال القرار الإداري ⚖️
+              </button>
+              <button type="button" id="a_clearBtn" class="py-3.5 px-4 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-300 transition-colors">
+                مسح النموذج
+              </button>
+            </div>
+          </form>
+        `;
+
+        attachBackBtn();
+
+        const form = document.getElementById('adminForm');
+        const elId = document.getElementById('a_reportId');
+        const elRev = document.getElementById('a_reviewer');
+        const elDec = document.getElementById('a_decision');
+
+        const updateProgress = () => {
+          const vals = [elId.value.trim(), elRev.value.trim(), elDec.value.trim()];
+          const pct = Math.round((vals.filter(Boolean).length / vals.length) * 100);
+          document.getElementById('adProgressBar').style.width = `${pct}%`;
+          document.getElementById('adProgressText').textContent = `${pct}%`;
+        };
+
+        form.querySelectorAll('input, select, textarea').forEach((el) => {
+          el.addEventListener('input', () => {
+            el.classList.remove('invalid-field');
+            el.parentElement.querySelector('.field-err')?.classList.add('hidden');
+            updateProgress();
+          });
+        });
+
+        elRev.addEventListener('input', () => savePref('adminReviewer', elRev.value.trim()));
+        document.getElementById('a_clearBtn').onclick = () => {
+          openConfirm('مسح النموذج', 'هل تريد مسح بيانات القرار الإداري الحالية؟', 'مسح', () => renderAdminForm(root));
+        };
+        updateProgress();
+
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const ok = validateRequired([
+            { el: elId, check: () => !!elId.value.trim(), msg: 'أدخل رقم التقرير' },
+            { el: elRev, check: () => !!elRev.value.trim(), msg: 'أدخل اسم المسؤول عن المراجعة' },
+            { el: elDec, check: () => !!elDec.value.trim(), msg: 'اكتب القرار النهائي' },
+          ]);
+          if (!ok) return;
+
+          const status = document.querySelector('input[name="a_status"]:checked')?.value || 'قيد المراجعة';
+          const d = {
+            reportId: elId.value.trim(),
+            reviewer: elRev.value.trim(),
+            status,
+            evValidity: document.getElementById('a_evValidity').value,
+            law: document.getElementById('a_law').value.trim(),
+            penalty: document.getElementById('a_penalty').value,
+            duration: document.getElementById('a_duration').value.trim(),
+            decision: elDec.value.trim(),
+            notes: document.getElementById('a_notes').value.trim(),
+          };
+
+          const discordText = [
+            `# ⚖️ سادساً: مراجعة الإدارة | ${d.reportId}`,
+            `━━━━━━━━━━━━━━━━━━`,
+            `• حالة التقرير: **${d.status}**`,
+            `• اسم المسؤول عن المراجعة: ${d.reviewer}`,
+            `• مدى صحة الأدلة: ${d.evValidity || '—'}`,
+            `• القانون الذي تمت مخالفته: ${d.law || '—'}`,
+            `• القرار النهائي: ${d.decision}`,
+            `• العقوبة المقررة: ${d.penalty || '—'} ${d.duration ? `(${d.duration})` : ''}`,
+            `• ملاحظات الإدارة: ${d.notes || '—'}`,
+            `━━━━━━━━━━━━━━━━━━`,
+            `**🚁 فريق الدرون — راقب - وثّق - أبلغ**`,
+          ].join('\n');
+
+          const colorMap = { 'مقبول': 0x10b981, 'مكتمل': 0x0ea5e9, 'مرفوض': 0xef4444, 'يحتاج دليل إضافي': 0xf97316 };
+          const embedPayload = {
+            username: 'إدارة فريق الدرون | Bot',
+            embeds: [{
+              title: `⚖️ قرار إداري: ${d.reportId}`,
+              color: colorMap[d.status] || 0x8b5cf6,
+              fields: [
+                { name: 'حالة التقرير', value: `**${d.status}**`, inline: true },
+                { name: 'المسؤول', value: d.reviewer, inline: true },
+                { name: 'صحة الأدلة', value: d.evValidity || '—', inline: true },
+                { name: 'القانون المخالف', value: d.law || '—', inline: true },
+                { name: 'العقوبة المقررة', value: `${d.penalty || '—'} ${d.duration ? `(${d.duration})` : ''}`, inline: false },
+                { name: 'القرار النهائي', value: d.decision, inline: false },
+                { name: 'ملاحظات الإدارة (سرية)', value: d.notes || '—', inline: false },
+              ],
+              footer: { text: 'فريق الدرون • سادساً: مراجعة الإدارة' },
+              timestamp: new Date().toISOString(),
+            }],
+          };
+
+          const btn = document.getElementById('a_submitBtn');
+          btn.disabled = true;
+          btn.textContent = 'جاري الإرسال...';
+
+          const res = await sendWebhook(getWebhooks().admin, embedPayload);
+          pushHistory({ team: 'الإدارة', reportId: d.reportId, summary: `${d.status} — ${d.penalty || d.decision}`, discordText, webhookSent: res.sent });
+
+          state.submitted = {
+            team: 'admin',
+            accentBtn: 'bg-violet-600 hover:bg-violet-500 text-white',
+            emoji: '⚖️',
+            reportId: d.reportId,
+            title: res.sent ? 'تم إرسال القرار الإداري للديسكورد!' : 'تم تسجيل القرار الإداري بنجاح!',
+            desc: res.sent
+              ? 'وصل القرار مباشرةً إلى قناة الإدارة السرية في الديسكورد.'
+              : 'لم يتم ربط Webhook لقناة الإدارة بعد — اضغط "نسخ التقرير للديسكورد" بالأسفل.',
+            discordText,
+            webhookSent: res.sent,
+          };
+          render();
+        };
+      }
+
+      // =========================================================================
+      // 5) شاشة تأكيد الإرسال (بنمط Google Forms)
+      // =========================================================================
+      function renderSuccessView(root, sub) {
+        root.innerHTML = `
+          <div class="space-y-4 fade-up">
+            <div class="bg-form-card border border-form-border border-t-8 border-t-emerald-500 rounded-2xl p-6 sm:p-8 text-center space-y-4 shadow-xl">
+              <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-3xl">
+                ${sub.emoji}
+              </div>
+              <div class="space-y-1.5">
+                <span class="inline-block px-3 py-1 rounded-full bg-form-input border border-form-border font-mono text-xs font-bold text-emerald-300">${esc(sub.reportId)}</span>
+                <h1 class="text-xl font-extrabold text-white pt-1">${esc(sub.title)}</h1>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-md mx-auto">${esc(sub.desc)}</p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                <button type="button" id="sucCopyBtn" class="px-5 py-3 rounded-xl bg-discord-blurple hover:bg-discord-blurpleHover text-white text-xs sm:text-sm font-bold transition-colors">
+                  📋 نسخ التقرير للديسكورد
+                </button>
+                <button type="button" id="sucTxtBtn" class="px-4 py-3 rounded-xl bg-form-input hover:bg-form-cardHover border border-form-border text-slate-200 text-xs sm:text-sm font-bold transition-colors">
+                  ⬇️ تحميل (.txt)
+                </button>
+                <button type="button" id="sucAnotherBtn" class="px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${sub.accentBtn}">
+                  إرسال رد جديد
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-form-card border border-form-border rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between text-xs font-bold text-slate-400">
+                <span>نص التقرير الجاهز للديسكورد</span>
+                <span class="text-emerald-400">${sub.webhookSent ? 'تم الإرسال تلقائياً ✓' : 'جاهز للنسخ'}</span>
+              </div>
+              <pre class="bg-form-input border border-form-border rounded-xl p-4 text-xs text-slate-200 whitespace-pre-wrap leading-relaxed max-h-72 overflow-y-auto font-sans">${esc(sub.discordText)}</pre>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('sucCopyBtn').onclick = () => copyToClipboard(sub.discordText, 'تم النسخ! الصقه في الديسكورد ✅');
+        document.getElementById('sucTxtBtn').onclick = () => downloadTxt(`${sub.reportId}.txt`, sub.discordText);
+        document.getElementById('sucAnotherBtn').onclick = () => {
+          state.submitted = null;
+          render();
+        };
+      }
+
+      // =========================================================================
+      // 6) صفحة إعدادات المالك والروابط (#setup) — ربط Webhooks ومشاهدة السجل المحلي
+      // =========================================================================
+      function renderSetupPage(root) {
+        const wh = getWebhooks();
+        const history = safeReadJson(STORAGE.history, []);
+
+        root.innerHTML = `
+          <div class="space-y-4 fade-up">
+            ${formHeaderHtml({
+              borderClass: 'border-t-amber-500',
+              badgeText: 'للمالك فقط — إعدادات الإرسال',
+              badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+              emoji: '⚙️',
+              title: 'ربط قنوات الديسكورد وروابط الفرق',
+              subtitle: 'ضع رابط Webhook لكل قناة لتصل ردود كل فريق تلقائياً، أو انسخ رابط كل فورم وابعته في الروم المخصص له.',
+            })}
+
+            <!-- حفظ روابط الويب هوك -->
+            <form id="setupWhForm" class="bg-form-card border border-form-border rounded-2xl p-5 space-y-4 shadow-lg">
+              <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-100 leading-relaxed">
+                💡 الحفظ هنا يشتغل على جهازك فوراً للتجربة. لو رفعت الملف للرجالة على الديسكورد، انسخ السطر من زر <strong>"نسخ كود DEFAULT_WEBHOOKS"</strong> وحطه في أول الملف.
+              </div>
+
+              <div>
+                <label for="wh_drone" class="block text-xs font-bold text-sky-300 mb-1.5">Webhook قناة تقارير فريق الدرون</label>
+                <input id="wh_drone" type="url" dir="ltr" class="form-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono text-left" placeholder="https://discord.com/api/webhooks/..." value="${esc(wh.drone)}" />
+              </div>
+              <div>
+                <label for="wh_evidence" class="block text-xs font-bold text-emerald-300 mb-1.5">Webhook قناة فحص الأدلة</label>
+                <input id="wh_evidence" type="url" dir="ltr" class="form-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono text-left" placeholder="https://discord.com/api/webhooks/..." value="${esc(wh.evidence)}" />
+              </div>
+              <div>
+                <label for="wh_admin" class="block text-xs font-bold text-violet-300 mb-1.5">Webhook قناة مراجعة الإدارة (سرية)</label>
+                <input id="wh_admin" type="url" dir="ltr" class="form-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono text-left" placeholder="https://discord.com/api/webhooks/..." value="${esc(wh.admin)}" />
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition-colors">حفظ الروابط للتجربة</button>
+                <button type="button" id="copyConfigSnippetBtn" class="px-4 py-2.5 rounded-xl bg-form-input hover:bg-form-cardHover border border-form-border text-xs font-bold text-slate-200 transition-colors">نسخ كود DEFAULT_WEBHOOKS</button>
+              </div>
+            </form>
+
+            <!-- روابط كل فريق المباشرة -->
+            <section class="bg-form-card border border-form-border rounded-2xl p-5 space-y-3 shadow-lg">
+              <h2 class="text-sm font-extrabold text-white">روابط الفرق المباشرة (كل فريق يشوف صفحته فقط)</h2>
+              ${[
+                ['drone', '🚁 فورم فريق الدرون', 'text-sky-300'],
+                ['evidence', '📸 فورم فريق فحص الأدلة', 'text-emerald-300'],
+                ['admin', '⚖️ فورم مراجعة الإدارة', 'text-violet-300'],
+              ].map(([r, label, cls]) => `
+                <div class="p-3 rounded-xl bg-form-input border border-form-border flex flex-wrap items-center justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs font-bold ${cls}">${label}</div>
+                    <div dir="ltr" class="text-[11px] font-mono text-slate-400 break-all text-left mt-0.5">${esc(teamUrl(r))}</div>
+                  </div>
+                  <button type="button" data-copy-route="${r}" class="px-3.5 py-2 rounded-lg bg-form-card hover:bg-form-cardHover border border-form-border text-xs font-bold text-white shrink-0">نسخ</button>
+                </div>
+              `).join('')}
+            </section>
+
+            <!-- سجل الردود المحلية على هذا الجهاز -->
+            <section class="bg-form-card border border-form-border rounded-2xl p-5 space-y-3 shadow-lg">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-sm font-extrabold text-white">الردود المحفوظة محلياً (${history.length})</h2>
+                ${history.length ? `<button type="button" id="clearHistoryBtn" class="text-[11px] font-bold text-rose-400 hover:text-rose-300">مسح السجل</button>` : ''}
+              </div>
+              ${history.length ? `
+                <div class="space-y-2 max-h-80 overflow-y-auto">
+                  ${history.map((h) => `
+                    <div class="p-3 rounded-xl bg-form-input border border-form-border flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="font-mono font-bold text-sky-300">${esc(h.reportId)}</span>
+                          <span class="text-slate-400">• ${esc(h.team)}</span>
+                        </div>
+                        <div class="text-slate-200 mt-0.5 truncate">${esc(h.summary || '')}</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">${esc(h.createdAt)}</div>
+                      </div>
+                      <button type="button" data-copy-hist="${h.id}" class="px-3 py-1.5 rounded-lg bg-discord-blurple/20 hover:bg-discord-blurple/35 border border-discord-blurple/30 text-indigo-200 font-bold">نسخ</button>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `<p class="text-xs text-slate-400 text-center py-6">لا توجد ردود مسجلة على هذا الجهاز بعد.</p>`}
+            </section>
+          </div>
+        `;
+
+        attachBackBtn();
+
+        document.getElementById('setupWhForm').onsubmit = (e) => {
+          e.preventDefault();
+          const next = {
+            drone: document.getElementById('wh_drone').value.trim(),
+            evidence: document.getElementById('wh_evidence').value.trim(),
+            admin: document.getElementById('wh_admin').value.trim(),
+          };
+          saveWebhooks(next);
+          showToast('تم حفظ روابط الـ Webhook على جهازك ✅', 'success');
+        };
+
+        document.getElementById('copyConfigSnippetBtn').onclick = () => {
+          const d = document.getElementById('wh_drone').value.trim();
+          const ev = document.getElementById('wh_evidence').value.trim();
+          const ad = document.getElementById('wh_admin').value.trim();
+          const code = `const DEFAULT_WEBHOOKS = {\n  drone: '${d}',\n  evidence: '${ev}',\n  admin: '${ad}',\n};`;
+          copyToClipboard(code, 'تم نسخ كود DEFAULT_WEBHOOKS ✅');
+        };
+
+        root.querySelectorAll('[data-copy-route]').forEach((b) => {
+          b.onclick = () => copyToClipboard(teamUrl(b.dataset.copyRoute), 'تم نسخ رابط الفريق ✅');
+        });
+
+        root.querySelectorAll('[data-copy-hist]').forEach((b) => {
+          b.onclick = () => {
+            const item = history.find((x) => x.id === b.dataset.copyHist);
+            if (item) copyToClipboard(item.discordText, 'تم نسخ التقرير من السجل ✅');
+          };
+        });
+
+        document.getElementById('clearHistoryBtn')?.addEventListener('click', () => {
+          openConfirm('مسح السجل المحلي', 'سيتم حذف كل الردود المحفوظة على هذا الجهاز.', 'مسح الكل', () => {
+            safeWriteJson(STORAGE.history, []);
+            renderSetupPage(root);
+            showToast('تم مسح السجل المحلي', 'info');
+          });
+        });
+      }
+
+      // بدء التشغيل الفوري بدون أي انتظار أو تحميل خارجي
+      state.route = parseHash();
+      render();
+    })();
+  </script>
+</body>
+</html>
